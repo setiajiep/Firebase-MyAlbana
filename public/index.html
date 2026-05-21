@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+        // Inline check to prevent dashboard flashing for unauthorized users
+        if (!localStorage.getItem('waapi_session_token')) {
+            window.location.replace('login.html');
+        }
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WaApi Dashboard - Local WhatsApp API Gateway</title>
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="glow-orb" id="orb-1"></div>
+    <div class="glow-orb" id="orb-2"></div>
+
+    <div class="app-layout">
+        <!-- Sidebar Navigation Overlay -->
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass-card" id="app-sidebar">
+            <button id="btn-sidebar-close" class="sidebar-close-btn" title="Close Menu">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="sidebar-brand">
+                <div class="logo-icon">
+                    <i class="fa-brands fa-whatsapp text-gradient"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>WaApi Gateway</h1>
+                    <p>Fonnte Alternative</p>
+                </div>
+            </div>
+            
+            <nav class="sidebar-menu">
+                <button class="nav-item active" data-tab="dashboard">
+                    <i class="fa-solid fa-chart-simple"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button class="nav-item" data-tab="device">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                    <span>Device</span>
+                </button>
+                <div class="nav-accordion">
+                    <button class="nav-item accordion-toggle">
+                        <i class="fa-solid fa-address-book"></i>
+                        <span>Phonebook</span>
+                        <i class="fa-solid fa-chevron-down accordion-arrow"></i>
+                    </button>
+                    <div class="accordion-content">
+                        <button class="nav-item submenu-item" data-tab="contact">
+                            <i class="fa-solid fa-user"></i>
+                            <span>Contact</span>
+                        </button>
+                        <button class="nav-item submenu-item" data-tab="group">
+                            <i class="fa-solid fa-users"></i>
+                            <span>Group</span>
+                        </button>
+                        <button class="nav-item submenu-item" data-tab="wa-group">
+                            <i class="fa-solid fa-comments"></i>
+                            <span>WA Group</span>
+                        </button>
+                    </div>
+                </div>
+                <button class="nav-item" data-tab="send-message">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span>Send Message</span>
+                </button>
+                <button class="nav-item" data-tab="docs">
+                    <i class="fa-solid fa-code"></i>
+                    <span>API Docs</span>
+                </button>
+                <button class="nav-item text-danger" id="btn-logout" style="margin-top: 10px;">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Logout</span>
+                </button>
+            </nav>
+            
+            <div class="sidebar-user" id="sidebar-user-info" style="margin-top: auto; margin-bottom: 20px; padding: 12px; display: flex; align-items: center; gap: 10px; border-radius: var(--radius-md); background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04);">
+                <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--primary) 0%, var(--indigo) 100%); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.9rem;" id="user-avatar-initial">U</div>
+                <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-grow: 1;">
+                    <p style="font-size: 0.85rem; font-weight: 500; margin: 0; line-height: 1.2;" id="user-display-email">loading...</p>
+                    <span style="font-size: 0.7rem; color: var(--text-muted);">SaaS Account</span>
+                </div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <p>&copy; 2026 WaApi Gateway</p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="main-wrapper">
+            <!-- Header Bar -->
+            <header class="app-header glass-card">
+                <div class="header-title flex-align-center">
+                    <button id="btn-sidebar-toggle" class="sidebar-toggle-btn" title="Toggle Menu">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <h2 id="page-title">Dashboard</h2>
+                </div>
+                <div class="header-actions flex-align-center" style="gap: 12px;">
+                    <div class="global-status">
+                        <span id="status-badge" class="badge badge-disconnected">
+                            <span class="pulse-dot"></span>
+                            <span id="status-text">Disconnected</span>
+                        </span>
+                    </div>
+                    <button id="btn-settings-toggle" class="btn btn-secondary btn-icon-only" title="API Connection Settings">
+                        <i class="fa-solid fa-gear"></i>
+                    </button>
+                </div>
+            </header>
+
+            <main class="main-content">
+                
+                <!-- 1. DASHBOARD TAB -->
+                <div id="tab-dashboard" class="tab-pane active">
+                    <!-- Stats Cards -->
+                    <div class="stats-grid">
+                        <div class="card glass-card stat-card">
+                            <div class="stat-icon bg-primary-soft">
+                                <i class="fa-solid fa-mobile-screen-button text-primary"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>Devices</h3>
+                                <p id="stat-devices-count">1</p>
+                            </div>
+                        </div>
+                        <div class="card glass-card stat-card">
+                            <div class="stat-icon bg-success-soft">
+                                <i class="fa-solid fa-link text-success"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>Connect</h3>
+                                <p id="stat-connect-status">Disconnected</p>
+                            </div>
+                        </div>
+                        <div class="card glass-card stat-card">
+                            <div class="stat-icon bg-info-soft">
+                                <i class="fa-solid fa-paper-plane text-info"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>Messages Sent</h3>
+                                <p id="stat-messages-count">0</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Details Card -->
+                    <section class="card glass-card system-info-card">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-server text-primary"></i> API Gateway Status</h2>
+                        </div>
+                        <div class="details-grid-2">
+                            <div class="detail-card">
+                                <i class="fa-solid fa-globe text-primary"></i>
+                                <div class="detail-info">
+                                    <h4>API Server URL</h4>
+                                    <p id="cfg-online" class="truncate">Loading...</p>
+                                </div>
+                            </div>
+                            <div class="detail-card">
+                                <div id="status-icon-container" style="width: 36px; height: 36px; border-radius: 50%; background: rgba(239, 68, 68, 0.08); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                    <i id="status-card-icon" class="fa-solid fa-circle-exclamation text-danger" style="font-size: 1.1rem;"></i>
+                                </div>
+                                <div class="detail-info">
+                                    <h4>Connection Status</h4>
+                                    <div style="margin-top: 4px;">
+                                        <span class="status-indicator stat-disconnected" id="cfg-status-indicator" style="background: none; padding: 0; box-shadow: none; border: none;">
+                                            <span class="status-dot"></span>
+                                            <span id="cfg-status-text">Checking...</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 2. DEVICE TAB (Fonnte-Style) -->
+                <div id="tab-device" class="tab-pane">
+                    <section class="card glass-card device-manager-card">
+                        <div class="card-header flex-between">
+                            <h2><i class="fa-solid fa-qrcode text-primary"></i> Devices Management</h2>
+                            <button id="btn-add-device" class="btn btn-primary btn-sm">
+                                <i class="fa-solid fa-plus"></i> Add Device
+                            </button>
+                        </div>
+                        
+                        <!-- QR Scanner State (Shows when server status is QR_CODE) -->
+                        <div id="state-qr-wrapper" class="qr-setup-area" style="display: none;">
+                            <div class="qr-container-wrapper">
+                                <div class="qr-scanner-overlay">
+                                    <div class="scanner-line"></div>
+                                </div>
+                                <img id="qr-img" src="" alt="Scan QR Code to link WhatsApp">
+                            </div>
+                            <h3 id="qr-device-title">Link Your Account</h3>
+                            <p class="step-guide">Open WhatsApp on your phone &rarr; Tap <strong>Menu / Settings</strong> &rarr; <strong>Linked Devices</strong> &rarr; <strong>Link a Device</strong> and scan this QR code.</p>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="fonnte-table">
+                                <thead>
+                                    <tr>
+                                        <th>Device / Profile</th>
+                                        <th>Webhook URL</th>
+                                        <th>Security Token</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="devices-table-body">
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                                            <div class="spinner" style="margin: 0 auto 15px; width: 30px; height: 30px;"></div>
+                                            Loading devices...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 3. SEND MESSAGE TAB -->
+                <div id="tab-send-message" class="tab-pane">
+                    <section class="card glass-card text-send-card">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-paper-plane text-primary"></i> Send Test Message</h2>
+                        </div>
+                        <form id="form-send-message" class="interactive-form">
+                            <div class="form-group">
+                                <label for="input-to">Recipient Number (WhatsApp format)</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-phone"></i>
+                                    <input type="text" id="input-to" placeholder="e.g. 08123456789 or 628123456789" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="input-message">Message Text</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-comment-dots align-start"></i>
+                                    <textarea id="input-message" rows="3" placeholder="Type a test message here..." required></textarea>
+                                </div>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="submit" id="btn-submit" class="btn btn-primary">
+                                    <i class="fa-solid fa-paper-plane"></i> Send Message
+                                </button>
+                            </div>
+                            
+                            <div id="send-result" class="alert-message" style="display: none;"></div>
+                        </form>
+                    </section>
+                </div>
+
+                <!-- PHONEBOOK CONTACTS TAB -->
+                <div id="tab-contact" class="tab-pane">
+                    <section class="card glass-card phonebook-card">
+                        <div class="card-header flex-between">
+                            <h2><i class="fa-solid fa-user text-primary"></i> Contact Management</h2>
+                            <div class="header-actions">
+                                <select id="filter-contact-group" class="form-select select-sm glass-input" style="width: 180px; margin-right: 10px; display: inline-block;">
+                                    <option value="">All Groups</option>
+                                </select>
+                                <button id="btn-add-contact" class="btn btn-primary btn-sm">
+                                    <i class="fa-solid fa-user-plus"></i> Add Contact
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="fonnte-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Number</th>
+                                        <th>Group</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="contacts-table-body">
+                                    <tr>
+                                        <td colspan="4" style="text-align: center; padding: 20px; color: var(--text-muted);">
+                                            No contacts found. Click "Add Contact" to create one.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- PHONEBOOK GROUP TAB -->
+                <div id="tab-group" class="tab-pane">
+                    <section class="card glass-card phonebook-card">
+                        <div class="card-header flex-between">
+                            <h2><i class="fa-solid fa-users text-primary"></i> Group Management</h2>
+                            <button id="btn-add-group" class="btn btn-primary btn-sm">
+                                <i class="fa-solid fa-plus"></i> Add Group
+                            </button>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="fonnte-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="groups-table-body">
+                                    <tr>
+                                        <td colspan="2" style="text-align: center; padding: 20px; color: var(--text-muted);">
+                                            No groups found. Click "Add Group" to create one.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- WA GROUP TAB -->
+                <div id="tab-wa-group" class="tab-pane">
+                    <section class="card glass-card wa-group-card">
+                        <div class="card-header flex-between">
+                            <h2><i class="fa-solid fa-comments text-primary"></i> WhatsApp Group List</h2>
+                            <button id="btn-update-wa-groups" class="btn btn-secondary btn-sm">
+                                <i class="fa-solid fa-rotate"></i> Update list
+                            </button>
+                        </div>
+                        
+                        <div class="form-group" style="padding: 20px 20px 0;">
+                            <label for="select-wa-group-device">Device</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-mobile-screen-button"></i>
+                                <select id="select-wa-group-device" class="glass-input">
+                                    <option value="">Select a connected device...</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive" style="margin-top: 15px;">
+                            <table class="fonnte-table">
+                                <thead>
+                                    <tr>
+                                        <th>Id</th>
+                                        <th>Name</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="wa-groups-table-body">
+                                    <tr>
+                                        <td colspan="2" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                                            Please select a connected device above.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 4. API DOCS TAB -->
+                <div id="tab-docs" class="tab-pane">
+                    <section class="card glass-card docs-card">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-book-open text-primary"></i> API Integration Documentation</h2>
+                        </div>
+                        <div class="docs-body">
+                            <!-- Endpoint 1: Send Text Message (Fonnte-compatible) -->
+                            <div class="docs-section">
+                                <h3 class="endpoint-title">
+                                    <span class="badge-method post">POST</span> 
+                                    <code>/send</code>
+                                </h3>
+                                <p class="endpoint-desc">Kirim pesan teks WhatsApp secara instan dengan skema kompatibilitas Fonnte (cocok untuk migrasi langsung dari layanan Fonnte).</p>
+                                
+                                <div class="docs-sub-heading">Request Headers</div>
+                                <div class="api-table-wrapper">
+                                    <table class="api-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 25%">Header</th>
+                                                <th style="width: 20%">Type</th>
+                                                <th style="width: 15%">Required</th>
+                                                <th style="width: 40%">Description</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="param-name">Authorization</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Token otentikasi / API Key perangkat WhatsApp (tanpa 'Bearer' wajib).</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="param-name">Content-Type</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Gunakan <code>application/json</code> atau <code>application/x-www-form-urlencoded</code>.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-sub-heading">Request Parameters (JSON Body)</div>
+                                <div class="api-table-wrapper">
+                                    <table class="api-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 25%">Parameter</th>
+                                                <th style="width: 20%">Type</th>
+                                                <th style="width: 15%">Required</th>
+                                                <th style="width: 40%">Description</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="param-name">target</span> / <span class="param-name">to</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Nomor tujuan WhatsApp penerima (contoh: <code>628123456789</code>).</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="param-name">message</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Teks pesan yang ingin dikirimkan.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-sub-heading">Code Snippets</div>
+                                <div class="docs-tabs-nav" data-endpoint="send-text">
+                                    <button class="doc-tab-btn active" data-lang="curl">cURL</button>
+                                    <button class="doc-tab-btn" data-lang="php">PHP</button>
+                                    <button class="doc-tab-btn" data-lang="node">Node.js</button>
+                                    <button class="doc-tab-btn" data-lang="python">Python</button>
+                                </div>
+                                
+                                <div class="docs-tab-content send-text-curl active">
+                                    <pre><code id="code-text-curl">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content send-text-php">
+                                    <pre><code id="code-text-php">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content send-text-node">
+                                    <pre><code id="code-text-node">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content send-text-python">
+                                    <pre><code id="code-text-python">Loading...</code></pre>
+                                </div>
+
+                                <div class="docs-sub-heading">Responses Schema</div>
+                                <div class="responses-grid">
+                                    <div class="response-box">
+                                        <div class="response-header success">
+                                            <span>200 OK (Success)</span>
+                                            <i class="fa-solid fa-check"></i>
+                                        </div>
+                                        <pre><code>{
+  "status": true,
+  "reason": "Message sent successfully"
+}</code></pre>
+                                    </div>
+                                    <div class="response-box">
+                                        <div class="response-header error">
+                                            <span>401 / 503 / 500 (Error)</span>
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </div>
+                                        <pre><code>{
+  "status": false,
+  "reason": "Unauthorized: Invalid API Key."
+}</code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <hr class="docs-divider">
+                            
+                            <!-- Endpoint 2: Send Message JSON -->
+                            <div class="docs-section">
+                                <h3 class="endpoint-title">
+                                    <span class="badge-method post">POST</span> 
+                                    <code>/api/send-message</code>
+                                </h3>
+                                <p class="endpoint-desc">Kirim pesan teks WhatsApp terstruktur dengan format JSON dan kembalian respons berstruktur detail.</p>
+                                
+                                <div class="docs-sub-heading">Request Headers</div>
+                                <div class="api-table-wrapper">
+                                    <table class="api-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 25%">Header</th>
+                                                <th style="width: 20%">Type</th>
+                                                <th style="width: 15%">Required</th>
+                                                <th style="width: 40%">Description</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="param-name">Authorization</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Token otentikasi berupa <code>Bearer YOUR_API_KEY</code>.</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="param-name">Content-Type</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Harus bernilai <code>application/json</code>.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-sub-heading">Request Parameters (JSON Body)</div>
+                                <div class="api-table-wrapper">
+                                    <table class="api-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 25%">Parameter</th>
+                                                <th style="width: 20%">Type</th>
+                                                <th style="width: 15%">Required</th>
+                                                <th style="width: 40%">Description</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="param-name">to</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Nomor tujuan WhatsApp penerima (contoh: <code>628123456789</code>).</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="param-name">message</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Teks pesan yang ingin dikirimkan.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-sub-heading">Code Snippets</div>
+                                <div class="docs-tabs-nav" data-endpoint="send-json">
+                                    <button class="doc-tab-btn active" data-lang="curl">cURL</button>
+                                    <button class="doc-tab-btn" data-lang="php">PHP</button>
+                                    <button class="doc-tab-btn" data-lang="node">Node.js</button>
+                                    <button class="doc-tab-btn" data-lang="python">Python</button>
+                                </div>
+                                
+                                <div class="docs-tab-content send-json-curl active">
+                                    <pre><code id="code-json-curl">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content send-json-php">
+                                    <pre><code id="code-json-php">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content send-json-node">
+                                    <pre><code id="code-json-node">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content send-json-python">
+                                    <pre><code id="code-json-python">Loading...</code></pre>
+                                </div>
+
+                                <div class="docs-sub-heading">Responses Schema</div>
+                                <div class="responses-grid">
+                                    <div class="response-box">
+                                        <div class="response-header success">
+                                            <span>200 OK (Success)</span>
+                                            <i class="fa-solid fa-check"></i>
+                                        </div>
+                                        <pre><code>{
+  "success": true,
+  "message": "Message dispatched successfully",
+  "id": "3EB0C1B2D953E2FC3EC8",
+  "to": "628123456789",
+  "timestamp": 1779348348
+}</code></pre>
+                                    </div>
+                                    <div class="response-box">
+                                        <div class="response-header error">
+                                            <span>401 / 503 / 500 (Error)</span>
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </div>
+                                        <pre><code>{
+  "error": "Failed to send message: Device is not connected"
+}</code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <hr class="docs-divider">
+                            
+                            <!-- Endpoint 3: Send Media -->
+                            <div class="docs-section">
+                                <h3 class="endpoint-title">
+                                    <span class="badge-method post">POST</span> 
+                                    <code>/api/send-media</code>
+                                </h3>
+                                <p class="endpoint-desc">Kirim media (gambar, video, dokumen) menggunakan URL file yang dapat diakses publik.</p>
+                                
+                                <div class="docs-sub-heading">Request Headers</div>
+                                <div class="api-table-wrapper">
+                                    <table class="api-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 25%">Header</th>
+                                                <th style="width: 20%">Type</th>
+                                                <th style="width: 15%">Required</th>
+                                                <th style="width: 40%">Description</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="param-name">Authorization</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Token otentikasi berupa <code>Bearer YOUR_API_KEY</code>.</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="param-name">Content-Type</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Harus bernilai <code>application/json</code>.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-sub-heading">Request Parameters (JSON Body)</div>
+                                <div class="api-table-wrapper">
+                                    <table class="api-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 25%">Parameter</th>
+                                                <th style="width: 20%">Type</th>
+                                                <th style="width: 15%">Required</th>
+                                                <th style="width: 40%">Description</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="param-name">to</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Nomor tujuan WhatsApp penerima (contoh: <code>628123456789</code>).</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="param-name">url</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>URL publik berkas media (contoh: <code>https://placehold.co/600x400.png</code>).</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="param-name">caption</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required no">No</span></td>
+                                                <td>Pesan keterangan yang dikirimkan bersama media.</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="param-name">type</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required no">No</span></td>
+                                                <td>Jenis media: <code>image</code> (default), <code>video</code>, atau <code>document</code>.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-sub-heading">Code Snippets</div>
+                                <div class="docs-tabs-nav" data-endpoint="send-media">
+                                    <button class="doc-tab-btn active" data-lang="curl">cURL</button>
+                                    <button class="doc-tab-btn" data-lang="php">PHP</button>
+                                    <button class="doc-tab-btn" data-lang="node">Node.js</button>
+                                    <button class="doc-tab-btn" data-lang="python">Python</button>
+                                </div>
+                                
+                                <div class="docs-tab-content send-media-curl active">
+                                    <pre><code id="code-media-curl">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content send-media-php">
+                                    <pre><code id="code-media-php">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content send-media-node">
+                                    <pre><code id="code-media-node">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content send-media-python">
+                                    <pre><code id="code-media-python">Loading...</code></pre>
+                                </div>
+
+                                <div class="docs-sub-heading">Responses Schema</div>
+                                <div class="responses-grid">
+                                    <div class="response-box">
+                                        <div class="response-header success">
+                                            <span>200 OK (Success)</span>
+                                            <i class="fa-solid fa-check"></i>
+                                        </div>
+                                        <pre><code>{
+  "success": true,
+  "message": "image message dispatched successfully",
+  "id": "3EB0C1B2D953E2FC3EC8",
+  "to": "628123456789",
+  "timestamp": 1779348348
+}</code></pre>
+                                    </div>
+                                    <div class="response-box">
+                                        <div class="response-header error">
+                                            <span>400 / 401 / 503 (Error)</span>
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </div>
+                                        <pre><code>{
+  "error": "Unsupported media type. Use: 'image', 'video', 'document'"
+}</code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <hr class="docs-divider">
+                            
+                            <!-- Endpoint 4: Get WhatsApp Groups -->
+                            <div class="docs-section">
+                                <h3 class="endpoint-title">
+                                    <span class="badge-method get">GET</span> 
+                                    <code>/api/devices/:deviceId/wa-groups</code>
+                                </h3>
+                                <p class="endpoint-desc">Dapatkan daftar grup WhatsApp yang diikuti oleh perangkat gateway tertentu secara langsung (live Baileys session).</p>
+                                
+                                <div class="docs-sub-heading">Request Headers</div>
+                                <div class="api-table-wrapper">
+                                    <table class="api-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 25%">Header</th>
+                                                <th style="width: 20%">Type</th>
+                                                <th style="width: 15%">Required</th>
+                                                <th style="width: 40%">Description</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="param-name">Authorization</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Token otentikasi berupa <code>Bearer YOUR_API_KEY</code>.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-sub-heading">Path Parameters</div>
+                                <div class="api-table-wrapper">
+                                    <table class="api-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 25%">Parameter</th>
+                                                <th style="width: 20%">Type</th>
+                                                <th style="width: 15%">Required</th>
+                                                <th style="width: 40%">Description</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="param-name">deviceId</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>ID perangkat terdaftar (contoh: <code>device_legacy</code>).</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-sub-heading">Code Snippets</div>
+                                <div class="docs-tabs-nav" data-endpoint="get-groups">
+                                    <button class="doc-tab-btn active" data-lang="curl">cURL</button>
+                                    <button class="doc-tab-btn" data-lang="php">PHP</button>
+                                    <button class="doc-tab-btn" data-lang="node">Node.js</button>
+                                    <button class="doc-tab-btn" data-lang="python">Python</button>
+                                </div>
+                                
+                                <div class="docs-tab-content get-groups-curl active">
+                                    <pre><code id="code-groups-curl">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content get-groups-php">
+                                    <pre><code id="code-groups-php">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content get-groups-node">
+                                    <pre><code id="code-groups-node">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content get-groups-python">
+                                    <pre><code id="code-groups-python">Loading...</code></pre>
+                                </div>
+
+                                <div class="docs-sub-heading">Responses Schema</div>
+                                <div class="responses-grid">
+                                    <div class="response-box">
+                                        <div class="response-header success">
+                                            <span>200 OK (Success)</span>
+                                            <i class="fa-solid fa-check"></i>
+                                        </div>
+                                        <pre><code>{
+  "success": true,
+  "groups": [
+    {
+      "id": "1203630234567890@g.us",
+      "name": "Family Group"
+    }
+  ]
+}</code></pre>
+                                    </div>
+                                    <div class="response-box">
+                                        <div class="response-header error">
+                                            <span>503 Service Unavailable</span>
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </div>
+                                        <pre><code>{
+  "error": "Device is not connected or session not active"
+}</code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <hr class="docs-divider">
+                            
+                            <!-- Endpoint 5: Get Status -->
+                            <div class="docs-section">
+                                <h3 class="endpoint-title">
+                                    <span class="badge-method get">GET</span> 
+                                    <code>/api/status</code>
+                                </h3>
+                                <p class="endpoint-desc">Ambil status detail seluruh perangkat beserta status publik URL Cloudflare Tunnel gateway saat ini.</p>
+                                
+                                <div class="docs-sub-heading">Request Headers</div>
+                                <div class="api-table-wrapper">
+                                    <table class="api-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 25%">Header</th>
+                                                <th style="width: 20%">Type</th>
+                                                <th style="width: 15%">Required</th>
+                                                <th style="width: 40%">Description</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="param-name">Authorization</span></td>
+                                                <td><span class="param-type">String</span></td>
+                                                <td><span class="param-required yes">Yes</span></td>
+                                                <td>Token otentikasi berupa <code>Bearer YOUR_API_KEY</code>.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-sub-heading">Code Snippets</div>
+                                <div class="docs-tabs-nav" data-endpoint="get-status">
+                                    <button class="doc-tab-btn active" data-lang="curl">cURL</button>
+                                    <button class="doc-tab-btn" data-lang="php">PHP</button>
+                                    <button class="doc-tab-btn" data-lang="node">Node.js</button>
+                                    <button class="doc-tab-btn" data-lang="python">Python</button>
+                                </div>
+                                
+                                <div class="docs-tab-content get-status-curl active">
+                                    <pre><code id="code-status-curl">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content get-status-php">
+                                    <pre><code id="code-status-php">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content get-status-node">
+                                    <pre><code id="code-status-node">Loading...</code></pre>
+                                </div>
+                                <div class="docs-tab-content get-status-python">
+                                    <pre><code id="code-status-python">Loading...</code></pre>
+                                </div>
+
+                                <div class="docs-sub-heading">Responses Schema</div>
+                                <div class="responses-grid">
+                                    <div class="response-box">
+                                        <div class="response-header success">
+                                            <span>200 OK (Success)</span>
+                                            <i class="fa-solid fa-check"></i>
+                                        </div>
+                                        <pre><code>{
+  "devices": [
+    {
+      "id": "device_legacy",
+      "name": "Default Device",
+      "apiKey": "wa_f1e2d3c4b5a697887766554433221100",
+      "webhookUrl": "",
+      "status": "CONNECTED",
+      "authenticated": true,
+      "hasQr": false,
+      "qr": null,
+      "phoneNumber": "628123456789",
+      "pushName": "CS WaApi",
+      "totalMessagesSent": 5
+    }
+  ],
+  "publicUrl": "https://waapi.hsblink.web.id"
+}</code></pre>
+                                    </div>
+                                    <div class="response-box">
+                                        <div class="response-header error">
+                                            <span>500 Server Error</span>
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </div>
+                                        <pre><code>{
+  "error": "Internal Server Error"
+}</code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Edit Config Modal -->
+    <div id="modal-config" class="modal-overlay" style="display: none;">
+        <div class="modal-card glass-card scale-up-in">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-sliders text-primary"></i> Edit Device Config</h2>
+                <button id="btn-close-modal" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-update-config">
+                    <input type="hidden" id="input-config-device-id">
+                    
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="input-config-name">Device Name</label>
+                        <div class="input-wrapper">
+                           <i class="fa-solid fa-mobile-screen-button"></i>
+                           <input type="text" id="input-config-name" placeholder="Device Name" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="input-webhook">Webhook URL (For Incoming Messages)</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-anchor"></i>
+                            <input type="url" id="input-webhook" placeholder="e.g. http://yourdomain.com/webhook">
+                        </div>
+                        <small class="form-help">Incoming messages will be POSTed to this URL in real time.</small>
+                    </div>
+                    
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label>Security Token (API Key)</label>
+                        <div class="input-wrapper" style="position: relative;">
+                            <i class="fa-solid fa-key"></i>
+                            <input type="password" id="input-token" readonly style="padding-right: 80px; background: rgba(255, 255, 255, 0.01); color: var(--text-muted); cursor: default;" title="Token ini dibuat otomatis demi keamanan. Silakan salin atau regenerasi jika perlu.">
+                            
+                            <div style="position: absolute; right: 12px; display: flex; align-items: center; gap: 8px; z-index: 5;">
+                                <button type="button" id="btn-toggle-token" title="Show/Hide Token" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center;">
+                                    <i class="fa-solid fa-eye" id="icon-toggle-token"></i>
+                                </button>
+                                <button type="button" id="btn-copy-edit-token" title="Copy Token" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center;">
+                                    <i class="fa-solid fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center;">
+                            <small class="form-help" style="margin-top: 0;">Must match the Bearer token in your client API authorization headers.</small>
+                            <button type="button" id="btn-regenerate-token" class="btn btn-sm btn-warning" style="padding: 4px 8px; font-size: 0.72rem; border-radius: 4px; margin-left: 10px;">
+                                <i class="fa-solid fa-arrows-rotate"></i> Regenerate
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="modal-actions">
+                        <button type="button" id="btn-cancel-modal" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" id="btn-save-config" class="btn btn-primary">Save Changes</button>
+                    </div>
+                    
+                    <div id="config-result" class="alert-message" style="display: none; margin-top: 15px;"></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Device Modal -->
+    <div id="modal-add-device" class="modal-overlay" style="display: none;">
+        <div class="modal-card glass-card scale-up-in">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-plus text-primary"></i> Add New Device</h2>
+                <button id="btn-close-add-modal" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-add-device">
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="input-device-name">Device Name</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-mobile-screen-button"></i>
+                            <input type="text" id="input-device-name" placeholder="e.g. CS WhatsApp or My Business WA" required>
+                        </div>
+                        <small class="form-help">Enter a recognizable name for this WhatsApp connection.</small>
+                    </div>
+                    
+                    <div class="modal-actions">
+                        <button type="button" id="btn-cancel-add-modal" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" id="btn-submit-add-device" class="btn btn-primary">Add Device</button>
+                    </div>
+                    
+                    <div id="add-device-result" class="alert-message" style="display: none; margin-top: 15px;"></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Group Modal -->
+    <div id="modal-group" class="modal-overlay" style="display: none;">
+        <div class="modal-card glass-card scale-up-in">
+            <div class="modal-header">
+                <h2 id="modal-group-title"><i class="fa-solid fa-users text-primary"></i> Add Group</h2>
+                <button id="btn-close-group-modal" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-group">
+                    <input type="hidden" id="input-group-id">
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="input-group-name">Group Name</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-users"></i>
+                            <input type="text" id="input-group-name" placeholder="e.g. VIP Customers, Resellers" required>
+                        </div>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" id="btn-cancel-group-modal" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" id="btn-submit-group" class="btn btn-primary">Save Group</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Contact Modal -->
+    <div id="modal-contact" class="modal-overlay" style="display: none;">
+        <div class="modal-card glass-card scale-up-in">
+            <div class="modal-header">
+                <h2 id="modal-contact-title"><i class="fa-solid fa-user text-primary"></i> Add Contact</h2>
+                <button id="btn-close-contact-modal" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-contact">
+                    <input type="hidden" id="input-contact-id">
+                    
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="input-contact-name">Name</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-user"></i>
+                            <input type="text" id="input-contact-name" placeholder="Contact Name" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="input-contact-number">Phone Number (WhatsApp format)</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-phone"></i>
+                            <input type="text" id="input-contact-number" placeholder="e.g. 08123456789 or 628123456789" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="select-contact-group">Group</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-users"></i>
+                            <select id="select-contact-group" class="glass-input">
+                                <option value="">No Group</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="modal-actions">
+                        <button type="button" id="btn-cancel-contact-modal" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" id="btn-submit-contact" class="btn btn-primary">Save Contact</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Settings Modal -->
+    <div id="modal-settings" class="modal-overlay" style="display: none;">
+        <div class="modal-card glass-card scale-up-in">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-gear text-primary"></i> API Connection Settings</h2>
+                <button id="btn-close-settings-modal" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-settings">
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="input-api-url">API Gateway URL</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-globe"></i>
+                            <input type="url" id="input-api-url" placeholder="https://waapi.hsblink.web.id" required>
+                        </div>
+                        <small class="form-help">Enter the Cloudflare Tunnel URL or localhost URL of your WaApi backend server.</small>
+                    </div>
+                    
+                    <div class="modal-actions">
+                        <button type="button" id="btn-cancel-settings-modal" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" id="btn-save-settings" class="btn btn-primary">Save Settings</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

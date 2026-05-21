@@ -1,0 +1,28 @@
+# Dependency directories
+node_modules/
+
+# Local configuration & credentials (very sensitive!)
+.env
+devices.json
+phonebook.json
+
+# WhatsApp Baileys Session storage (contains credentials/keys!)
+auth_info_baileys/
+sessions/
+
+# Executables & logs
+*.exe
+*.log
+cloudflared.exe
+cloudflared.log
+wa-api.log
+wa-api-error.log
+
+# Cloudflare & Wrangler local files
+.wrangler/
+.dev.vars
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini

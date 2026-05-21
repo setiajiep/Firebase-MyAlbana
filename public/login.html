@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - WaApi Gateway SaaS</title>
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 420px;
+            animation: scaleUpIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .auth-logo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .auth-logo .logo-icon {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #c084fc 0%, #6366f1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 15px rgba(99, 102, 241, 0.6));
+        }
+
+        .auth-logo h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-top: 10px;
+        }
+
+        .auth-logo p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+        }
+
+        .auth-btn-submit {
+            width: 100%;
+            padding: 14px;
+            border-radius: var(--radius-md);
+            font-family: var(--font-family);
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .btn-loading-spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="glow-orb" id="orb-1"></div>
+    <div class="glow-orb" id="orb-2"></div>
+
+    <div class="auth-container">
+        <div class="card glass-card auth-card">
+            <div class="auth-logo">
+                <div class="logo-icon">
+                    <i class="fa-brands fa-whatsapp text-gradient"></i>
+                </div>
+                <h1>WaApi Gateway</h1>
+                <p>Sign in to manage your WhatsApp instances</p>
+            </div>
+
+            <form id="form-login" class="interactive-form">
+                <div class="form-group">
+                    <label for="input-email">Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-envelope"></i>
+                        <input type="email" id="input-email" placeholder="e.g. name@domain.com" required autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label for="input-password">Password</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-lock"></i>
+                        <input type="password" id="input-password" placeholder="••••••••••••" required autocomplete="current-password">
+                    </div>
+                </div>
+
+                <div id="login-error" class="alert-message alert-danger" style="display: none;"></div>
+
+                <button type="submit" id="btn-login-submit" class="auth-btn-submit btn-primary">
+                    <span>Sign In</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Redirect to dashboard if session token exists
+        if (localStorage.getItem('waapi_session_token')) {
+            window.location.href = 'index.html';
+        }
+
+        const loginForm = document.getElementById('form-login');
+        const loginBtn = document.getElementById('btn-login-submit');
+        const errorAlert = document.getElementById('login-error');
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorAlert.style.display = 'none';
+            
+            const email = document.getElementById('input-email').value.trim();
+            const password = document.getElementById('input-password').value;
+
+            // Set loading state
+            const originalBtnContent = loginBtn.innerHTML;
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '<span class="btn-loading-spinner"></span> <span>Signing In...</span>';
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.token) {
+                    // Save session details
+                    localStorage.setItem('waapi_session_token', result.token);
+                    localStorage.setItem('waapi_user_email', email);
+                    // Redirect to dashboard
+                    window.location.href = 'index.html';
+                } else {
+                    errorAlert.textContent = result.message || 'Invalid email or password.';
+                    errorAlert.style.display = 'block';
+                    // Revert button state
+                    loginBtn.disabled = false;
+                    loginBtn.innerHTML = originalBtnContent;
+                }
+            } catch (err) {
+                console.error('Login error:', err);
+                errorAlert.textContent = 'Server connection error. Please try again.';
+                errorAlert.style.display = 'block';
+                // Revert button state
+                loginBtn.disabled = false;
+                loginBtn.innerHTML = originalBtnContent;
+            }
+        });
+    </script>
+</body>
+</html>

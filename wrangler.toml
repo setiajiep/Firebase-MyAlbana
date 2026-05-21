@@ -1,0 +1,8 @@
+name = "waapi-dashboard"
+compatibility_date = "2024-01-01"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "albana-db"
+database_id = "2fd476bb-195c-4689-80dd-27ece8cc3eec"
